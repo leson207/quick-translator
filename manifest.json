@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Quick Translate",
+  "name": "Quick Translator",
   "version": "1.0.0",
   "description": "Right-click selected text to translate it in a popup, on web pages and PDFs.",
   "minimum_chrome_version": "127",
@@ -8,7 +8,7 @@
   "host_permissions": ["https://translate.googleapis.com/*"],
   "background": { "service_worker": "background.js" },
   "action": {
-    "default_title": "Quick Translate",
+    "default_title": "Quick Translator",
     "default_popup": "popup.html"
   },
   "icons": {

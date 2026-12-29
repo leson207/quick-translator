@@ -1,4 +1,4 @@
-# Quick Translate
+# Quick Translator
 
 Select text, right-click, choose **Translate "…"**. Works on web pages and PDFs.
 
