@@ -2,7 +2,7 @@
 // forbids injection, the toolbar popup.
 import type { Handoff } from '../core/messages.js';
 
-// Modules that can be run on a tab, by their path under dist/.
+// Modules that can be run on a tab, by their path in the extension.
 interface Modules {
   'ui/overlay': typeof import('../ui/overlay.js');
   'page/index': typeof import('../page/index.js');
@@ -36,7 +36,7 @@ async function runOnTab<Path extends keyof Modules>(
   try {
     const [injection] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      args: [chrome.runtime.getURL(`dist/${path}.js`), name, argument],
+      args: [chrome.runtime.getURL(`${path}.js`), name, argument],
       // Runs in the page: compiled output must not add helpers from this file.
       func: async (url: string, exported: string, value: string | null) => {
         const module = await import(url) as Record<string, (value: string | null) => unknown>;
@@ -54,7 +54,7 @@ async function openPopup(handoff: Handoff): Promise<void> {
   try {
     await chrome.action.openPopup();
   } catch {
-    const url = chrome.runtime.getURL('static/popup.html');
+    const url = chrome.runtime.getURL('popup/popup.html');
     await chrome.windows.create({ url, type: 'popup', width: 420, height: 520 });
   }
 }

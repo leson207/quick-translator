@@ -1,7 +1,7 @@
 // The small bar shown while a page is translated. A view only: it reports what
 // the reader did and draws the state it is given.
-import barSheet from '../../static/bar.css' with { type: 'css' };
-import surfaceSheet from '../../static/surface.css' with { type: 'css' };
+import barSheet from './bar.css' with { type: 'css' };
+import surfaceSheet from './surface.css' with { type: 'css' };
 import { LANGUAGES, languageName } from '../core/languages.js';
 import { createHost } from './host.js';
 import { query } from './query.js';

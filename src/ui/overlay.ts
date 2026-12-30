@@ -1,6 +1,6 @@
 // Floats a card over the page: placement, dragging and dismissal.
-import cardSheet from '../../static/card.css' with { type: 'css' };
-import surfaceSheet from '../../static/surface.css' with { type: 'css' };
+import cardSheet from './card.css' with { type: 'css' };
+import surfaceSheet from './surface.css' with { type: 'css' };
 import { createCard } from './card.js';
 import { createHost } from './host.js';
 import { clampToViewport, placeCard, type Point } from './position.js';

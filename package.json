@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
-    "watch": "tsc --watch --preserveWatchOutput",
+    "build": "node scripts/assets.js && tsc",
+    "watch": "node scripts/assets.js && tsc --watch --preserveWatchOutput",
     "test": "node -e \"require('fs').rmSync('.test-build',{recursive:true,force:true})\" && tsc -p test && node --test \".test-build/test/*.test.js\""
   },
   "devDependencies": {

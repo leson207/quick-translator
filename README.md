@@ -28,9 +28,11 @@ Translate selected text on web pages and PDFs, or a whole web page in place.
 
 ## Install or update
 
-1. Unzip. To update, delete the old `quick-translate` folder and put the new one in the same place.
+The `dist` folder is the whole extension. Everything else is only needed to change the code.
+
+1. Unzip.
 2. Open `brave://extensions` and turn on **Developer mode**.
-3. New install: **Load unpacked**, pick the folder. Update: press the reload button.
+3. **Load unpacked**, pick the `dist` folder. After an update in the same place, press reload instead.
 4. Refresh tabs that were already open.
 
 Change the shortcuts at `brave://extensions/shortcuts`.
@@ -48,8 +50,8 @@ Change the shortcuts at `brave://extensions/shortcuts`.
 
 ## Code
 
-Written in strict TypeScript. `src/` is the source and `dist/` is what the browser runs,
-compiled by `tsc` with no bundler. There are no runtime dependencies.
+Written in strict TypeScript. `npm run build` turns `src/` and `static/` into `dist/`, with `tsc`
+and no bundler. There are no runtime dependencies.
 
 ```
 src/core/        translation logic, no page code (unit-tested)
@@ -65,7 +67,8 @@ src/page/        whole-page translation
 src/background/  browser events: menu, shortcut, messages
 src/ui/          card and page bar (views), overlay (floating behaviour)
 src/popup/       toolbar popup, reuses the card
-static/          popup page and stylesheets
+static/          manifest and icons, copied as they are
+scripts/         prepares dist/ before the compiler runs
 test/            unit tests
 ```
 
@@ -75,12 +78,13 @@ test/            unit tests
 
 ```
 npm ci             once
-npm run build      type-check and compile src/ into dist/
-npm run watch      the same, on every save
+npm run build      rebuild dist/ from scratch
+npm run watch      build, then recompile .ts files on every save
 npm test           type-check and run the unit tests
 ```
 
 Then press the reload button on the extension. Don't edit `dist/`: the next build replaces it.
+HTML, CSS and manifest changes need `npm run build`; `watch` does not pick them up.
 
 - Imports use `.js` paths (`./text.js` for `text.ts`). Switching to `.ts` paths makes the compiler
   add a helper that is missing inside pages, where `background/present.ts` runs its `import()`.
