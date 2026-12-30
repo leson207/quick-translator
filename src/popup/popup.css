@@ -1,0 +1,56 @@
+body {
+  width: 400px;
+  margin: 0;
+  background: light-dark(#fff, #1c2023);
+}
+
+textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  field-sizing: content;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 0;
+  outline: none;
+  resize: none;
+  color: light-dark(#17201d, #e7edeb);
+  background: transparent;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+/* the card sits flush inside the popup window */
+body .card {
+  width: 100%;
+  max-width: 100%;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+
+  & .body { max-height: 260px; }
+}
+
+body .card[hidden] { display: none; }
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid light-dark(#dfe7e4, #333b3f);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+nav button {
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: light-dark(#0e7c66, #55c9ae);
+  background: light-dark(#eef5f3, #272f31);
+  font: 500 13px/1.4 system-ui, sans-serif;
+}
+
+nav button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+nav p { margin: 0; padding: 0 8px; color: light-dark(#b3261e, #f2a7a1); }

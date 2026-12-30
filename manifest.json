@@ -1,16 +1,52 @@
 {
   "manifest_version": 3,
-  "name": "Quick Translator",
-  "version": "1.0.0",
-  "description": "Right-click selected text to translate it in a popup, on web pages and PDFs.",
+  "name": "Quick Translate",
+  "version": "2.1.1",
+  "description": "Translate selected text or whole pages. Works with PDF selections too.",
   "minimum_chrome_version": "127",
-  "permissions": ["contextMenus", "activeTab", "scripting", "storage"],
-  "host_permissions": ["https://translate.googleapis.com/*"],
-  "background": { "service_worker": "background.js" },
-  "action": {
-    "default_title": "Quick Translator",
-    "default_popup": "popup.html"
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://translate.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.js",
+    "type": "module"
   },
+  "action": {
+    "default_title": "Quick Translate",
+    "default_popup": "src/popup/popup.html"
+  },
+  "commands": {
+    "translate-selection": {
+      "suggested_key": {
+        "default": "Alt+T"
+      },
+      "description": "Translate the selected text"
+    },
+    "translate-page": {
+      "suggested_key": {
+        "default": "Alt+P"
+      },
+      "description": "Translate this page, or show the original"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/core/*",
+        "src/page/*",
+        "src/ui/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

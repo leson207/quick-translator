@@ -1,0 +1,48 @@
+/* Colors and controls shared by the card and the page bar. */
+.card, .bar {
+  all: initial; /* nothing is inherited from the host page */
+  --paper: light-dark(#fff, #1c2023);
+  --ink: light-dark(#17201d, #e7edeb);
+  --muted: light-dark(#5a6b65, #9cada7);
+  --line: light-dark(#dfe7e4, #333b3f);
+  --accent: light-dark(#0e7c66, #55c9ae);
+  --wash: light-dark(#eef5f3, #272f31);
+  --error: light-dark(#b3261e, #f2a7a1);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  color-scheme: light dark;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px light-dark(rgb(16 40 32 / .1), rgb(0 0 0 / .4)),
+    0 16px 40px light-dark(rgb(16 40 32 / .18), rgb(0 0 0 / .5));
+  direction: ltr;
+  font: 14px/1.5 system-ui, sans-serif;
+  transition: opacity .12s ease-out, translate .12s ease-out;
+
+  @starting-style { opacity: 0; translate: 0 4px; }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+
+  & *, & *::before { box-sizing: border-box; }
+  & [hidden] { display: none !important; }
+  & p, & dl, & dd { margin: 0; }
+
+  & select, & button, & a {
+    font: 500 13px/1.4 system-ui, sans-serif;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  & select, & button { color: var(--ink); background: transparent; padding: 5px 8px; }
+  & select { field-sizing: content; min-width: 0; max-width: 150px; background: var(--wash); text-overflow: ellipsis; }
+  & option { color: var(--ink); background: var(--paper); }
+  & button:hover, & a:hover { background: var(--wash); }
+  & button:disabled { opacity: .45; cursor: default; }
+  & :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  & .close { display: grid; place-items: center; padding: 5px; color: var(--muted); }
+  & svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+}

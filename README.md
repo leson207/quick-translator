@@ -1,32 +1,68 @@
-# Quick Translator
+# Quick Translate
 
-Select text, right-click, choose **Translate "…"**. Works on web pages and PDFs.
+Translate selected text on web pages and PDFs, or a whole web page in place.
 
-## Install in Brave
+## Use
 
-1. Unzip to a folder you will keep (Brave loads the extension from there).
-2. Open `brave://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `quick-translate` folder.
-4. Refresh any tabs that were already open.
-5. Turn off the Google Translate extension if you don't want two menu entries.
-
-## Behaviour
-
-- Web page: the card appears next to the selection.
-- PDF: the card appears at the top right, because the page cannot see where the selection is.
-- Close it with `×`, `Esc`, or a click elsewhere.
-- Pick the target language in the card. It is remembered. The default is Vietnamese.
-- Toolbar icon: type or paste text and press Enter.
-- Local PDF files: works without extra permission, using the toolbar popup.
-  Enable **Allow access to file URLs** in the extension's details to get the in-page card.
-
-## Files
-
-| File | Role |
+| Action | Result |
 | --- | --- |
-| `background.js` | Menu entry, shows the card, calls Google Translate |
-| `card.js` | The card UI, shared by pages and the popup |
-| `popup.html`, `popup.js` | Toolbar popup |
+| Select, then `Alt+T` | Card with the translation |
+| Select, right-click, then `T` | Same, through the menu |
+| `Alt+T` with nothing selected, or the toolbar icon | Box to type or paste into |
+| `Alt+P`, right-click > **Translate page / show original**, or the popup button | The page is translated where it is |
+| Any of those again | Back to the original, and again to the translation |
 
-It uses the unofficial `translate.googleapis.com` endpoint (no API key). Google can
-rate-limit or change it.
+- A single word also shows its pronunciation and dictionary meanings.
+- Text already in your language is translated into your second language.
+  Each choice is remembered when you change it in the card.
+  Defaults: Vietnamese, with English second.
+- Drag the card by its top bar. Close it with `×`, `Esc`, or a click elsewhere.
+- `Shift+Enter` adds a new line in the typing box.
+
+### Whole pages
+
+- The bar at the bottom right switches between translation and original, changes the
+  language, and turns translation off (`×`).
+- Text is translated as you scroll near it, including content that loads later.
+- Code, fields you type in, icons and parts a site marks as "do not translate" are left alone.
+
+## Install or update
+
+1. Unzip. To update, delete the old `quick-translate` folder and put the new one in the same place.
+2. Open `brave://extensions` and turn on **Developer mode**.
+3. New install: **Load unpacked**, pick the folder. Update: press the reload button.
+4. Refresh tabs that were already open.
+
+Change the shortcuts at `brave://extensions/shortcuts`.
+
+## Limits
+
+- PDF files opened from disk: `Alt+T` cannot read the selection. Use the menu.
+  Turn on **Allow access to file URLs** to get the card on the page instead of in the popup.
+- Frames from other sites: use the menu.
+- Reading a PDF selection for `Alt+T` relies on an undocumented feature of the built-in viewer.
+- Page translation: a sentence split by a link or bold text is translated in pieces, so it
+  can read less naturally than Chrome's. Text inside embedded frames and images is not translated.
+- Translation uses unofficial Google endpoints, which can be rate-limited or change.
+  When one is refused, the next is tried.
+
+## Code
+
+```
+src/core/        translation logic, no page code (unit-tested)
+  google.js      the only file that knows about Google
+  translator.js  selections: cache, long texts, second-language rule
+  batcher.js     pages: batching, pacing, retry
+src/page/        whole-page translation
+  dom.js         what gets translated, and what is left alone
+  session.js     watches the page, applies and restores
+  index.js       joins a session to its bar
+src/background/  browser events: menu, shortcut, messages
+src/ui/          card and page bar (views), overlay (floating behaviour)
+src/popup/       toolbar popup, reuses the card
+test/            run with: npm test   (Node 20+, nothing to install)
+```
+
+- Another provider: export `googleTranslate` and `googleTranslateBatch` look-alikes and use them
+  in `src/background/index.js`. Also update `host_permissions`.
+- Skip rules for page translation are at the top of `src/page/dom.js`.
