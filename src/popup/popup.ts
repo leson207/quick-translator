@@ -1,16 +1,20 @@
+// The toolbar popup: a box to type into, the card, and the page button.
+import { ask, type Handoff } from '../core/messages.js';
 import { createCard } from '../ui/card.js';
+import { query } from '../ui/query.js';
 
 const TYPING_PAUSE_MS = 450;
+const NO_PAGE = 'This page can’t be translated as a whole. Select text and press Alt+T, or paste it above.';
 
-const input = document.querySelector('textarea');
+const input = query<HTMLTextAreaElement>(document, 'textarea');
 const card = createCard();
 card.element.hidden = true;
 input.after(card.element);
 
-let timer;
+let timer: ReturnType<typeof setTimeout> | undefined;
 let shown = '';
 
-function translate() {
+function translate(): void {
   clearTimeout(timer);
   const text = input.value.trim();
   card.element.hidden = !text;
@@ -29,23 +33,25 @@ input.addEventListener('keydown', (event) => {
   translate();
 });
 
-const pageButton = document.querySelector('.page');
-const pageError = document.querySelector('.page-error');
-chrome.runtime.sendMessage({ type: 'page-state' }).then((reply) => {
-  if (reply?.shown) pageButton.textContent = 'Show original';
+const pageButton = query<HTMLButtonElement>(document, '.page');
+const pageError = query(document, '.page-error');
+
+ask('page-state', {}).then((reply) => {
+  if (reply && 'shown' in reply && reply.shown) pageButton.textContent = 'Show original';
 });
+
 pageButton.addEventListener('click', async () => {
-  const reply = await chrome.runtime.sendMessage({ type: 'translate-page' });
-  if (reply?.ok) {
+  const reply = await ask('translate-page', {});
+  if (reply && 'ok' in reply && reply.ok) {
     window.close();
     return;
   }
-  pageError.textContent = 'This page can’t be translated as a whole. Select text and press Alt+T, or paste it above.';
+  pageError.textContent = NO_PAGE;
   pageError.hidden = false;
 });
 
 // Handed over by the background when there is no card on the page.
-const { handoff } = await chrome.storage.session.get('handoff');
+const { handoff } = await chrome.storage.session.get<{ handoff?: Handoff }>('handoff');
 if (handoff) {
   await chrome.storage.session.remove('handoff');
   if (handoff.hint) input.placeholder = handoff.hint;

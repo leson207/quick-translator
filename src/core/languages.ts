@@ -4,17 +4,22 @@ const CODES = ('af sq am ar hy as ay az bm eu be bn bho bs bg ca ceb ny zh-CN zh
   + 'lv ln lt lg lb mk mai mg ms ml mt mi mr mni-Mtei lus mn my ne no or om ps fa pl pt pa qu ro ru sm sa gd nso sr st '
   + 'sn sd si sk sl so es su sw sv tg ta tt te th ti ts tr tk ak uk ur ug uz vi cy xh yi yo zu').split(' ');
 
-const RENAMED = { 'zh-CN': 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)' };
+const RENAMED: Partial<Record<string, string>> = { 'zh-CN': 'Chinese (Simplified)', 'zh-TW': 'Chinese (Traditional)' };
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 
-export function languageName(code) {
+export interface Language {
+  code: string;
+  name: string;
+}
+
+export function languageName(code: string): string {
   try {
-    return RENAMED[code] ?? names.of(code);
+    return RENAMED[code] ?? names.of(code) ?? code;
   } catch {
     return code; // not a well-formed tag
   }
 }
 
-export const LANGUAGES = CODES
+export const LANGUAGES: readonly Language[] = CODES
   .map((code) => ({ code, name: languageName(code) }))
   .sort((a, b) => a.name.localeCompare(b.name));

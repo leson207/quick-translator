@@ -3,6 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "watch": "tsc --watch --preserveWatchOutput",
+    "test": "node -e \"require('fs').rmSync('.test-build',{recursive:true,force:true})\" && tsc -p test && node --test \".test-build/test/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

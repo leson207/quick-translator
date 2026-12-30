@@ -1,20 +1,20 @@
 // Floats a card over the page: placement, dragging and dismissal.
-import cardSheet from './card.css' with { type: 'css' };
+import cardSheet from '../../static/card.css' with { type: 'css' };
+import surfaceSheet from '../../static/surface.css' with { type: 'css' };
 import { createCard } from './card.js';
 import { createHost } from './host.js';
-import { clampToViewport, placeCard } from './position.js';
-import surfaceSheet from './surface.css' with { type: 'css' };
+import { clampToViewport, placeCard, type Point } from './position.js';
 
 let close = () => {};
 
-export function showOverlay(fromBrowser) {
+export function showOverlay(fromBrowser: string): void {
   // Read everything about the selection before the previous card goes away.
   const text = keepLineBreaks(fromBrowser);
   const anchor = selectionRect();
   // While a modal dialog is open, anything outside it is visible but not clickable.
   const parent = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.documentElement;
   close();
-  const previousFocus = document.activeElement;
+  const previousFocus = document.activeElement as HTMLElement | null;
 
   const { host, root } = createHost('quick-translate-card', [surfaceSheet, cardSheet], parent);
   const listeners = new AbortController();
@@ -22,7 +22,7 @@ export function showOverlay(fromBrowser) {
   const card = createCard({ onClose: () => close() });
   root.append(card.element);
 
-  let dragged = null; // once moved by hand, the card stays where it was put
+  let dragged: Point | null = null; // once moved by hand, the card stays where it was put
   const place = () => {
     const size = { width: host.offsetWidth, height: host.offsetHeight };
     const viewport = { width: document.documentElement.clientWidth || innerWidth, height: innerHeight };
@@ -45,7 +45,8 @@ export function showOverlay(fromBrowser) {
     if (hadFocus) previousFocus?.focus?.({ preventScroll: true });
   };
 
-  const onWindow = (type, handler) => addEventListener(type, handler, { capture: true, signal });
+  const onWindow = <K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void) =>
+    addEventListener(type, handler, { capture: true, signal });
   onWindow('resize', place);
   onWindow('keydown', (event) => {
     if (event.key !== 'Escape') return;
@@ -64,16 +65,17 @@ export function showOverlay(fromBrowser) {
       if (!signal.aborted && document.hasFocus() && document.activeElement !== host) close();
     });
   });
-  card.dragHandle.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('select, button')) return;
+
+  const handle = card.dragHandle;
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || (event.target as Element).closest('select, button')) return;
     event.preventDefault();
     const box = host.getBoundingClientRect();
     const grab = { x: event.clientX - box.left, y: event.clientY - box.top };
-    const move = ({ clientX, clientY }) => {
+    const move = ({ clientX, clientY }: PointerEvent) => {
       dragged = { x: clientX - grab.x, y: clientY - grab.y };
       place();
     };
-    const handle = card.dragHandle;
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener('pointermove', move, { signal });
     handle.addEventListener('lostpointercapture', () => handle.removeEventListener('pointermove', move), { once: true });
@@ -84,16 +86,16 @@ export function showOverlay(fromBrowser) {
 }
 
 // The browser's copy of the selection is flattened; the page's keeps its lines.
-function keepLineBreaks(fromBrowser) {
+function keepLineBreaks(fromBrowser: string): string {
   const live = String(getSelection()).trim();
-  const flat = (value) => value.replace(/\s+/g, ' ');
+  const flat = (value: string) => value.replace(/\s+/g, ' ');
   return flat(live) === flat(fromBrowser) ? live : fromBrowser;
 }
 
 // Where the selection is, or null when the page cannot tell (PDF viewer).
-function selectionRect() {
+function selectionRect(): DOMRect | null {
   const selection = getSelection();
-  let rect = selection.rangeCount && !selection.isCollapsed
+  let rect = selection?.rangeCount && !selection.isCollapsed
     ? selection.getRangeAt(0).getBoundingClientRect() : null;
   if (!rect?.height && document.activeElement?.matches('input, textarea')) {
     rect = document.activeElement.getBoundingClientRect();

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { splitText } from '../src/core/text.js';
 import { MAX_LENGTH, createTranslator } from '../src/core/translator.js';
+import type { TextRequest, Translation } from '../src/core/types.js';
 
 // Pretends to be Google: detects `source` and upper-cases the text.
 function fakeRequest(source = 'en') {
-  const calls = [];
-  const request = async (args) => {
+  const calls: TextRequest[] = [];
+  const request = async (args: TextRequest): Promise<Translation> => {
     calls.push(args);
     return { text: args.text.toUpperCase(), source, reading: '', sourceReading: '', entries: [] };
   };
@@ -18,7 +19,7 @@ test('splitText keeps every character and respects the limit', () => {
   const pieces = splitText(text, 100);
   assert.equal(pieces.join(''), text);
   assert.ok(pieces.every((piece) => piece.length <= 100));
-  assert.equal(pieces[0].at(-2), '.', 'cuts after a sentence');
+  assert.equal(pieces[0]?.at(-2), '.', 'cuts after a sentence');
 });
 
 test('splitText never cuts a surrogate pair', () => {
@@ -45,7 +46,7 @@ test('failures are not cached', async () => {
   let attempts = 0;
   const translator = createTranslator(async () => {
     if (++attempts === 1) throw new Error('offline');
-    return { text: 'ok', source: 'en' };
+    return { text: 'ok', source: 'en', reading: '', sourceReading: '', entries: [] };
   });
   await assert.rejects(translator.translate('hi', { to: 'vi' }), /offline/);
   assert.equal((await translator.translate('hi', { to: 'vi' })).text, 'ok');

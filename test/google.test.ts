@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRoutes, googleTranslate, lines, list, parseList, parseResponse } from '../src/core/google.js';
+import type { FetchOptions } from '../src/core/types.js';
 
-const reply = (body, status = 200) => async () => new Response(body, { status });
+const reply = (body: string, status = 200) => async () => new Response(body, { status });
 const request = { text: 'hello', from: 'auto', to: 'vi' };
 
 test('sends the text in the body and the options in the URL', async () => {
-  let sent;
+  let sent: { url: URL; body: string } | undefined;
   await googleTranslate(request, {
     fetch: async (url, options) => {
-      sent = { url: new URL(url), body: options.body };
+      sent = { url: new URL(url), body: String(options.body) };
       return new Response('{}');
     },
   });
-  assert.deepEqual(sent.url.searchParams.getAll('dt'), ['t', 'bd', 'rm']);
-  assert.equal(String(sent.body), 'sl=auto&tl=vi&q=hello');
+  assert.deepEqual(sent?.url.searchParams.getAll('dt'), ['t', 'bd', 'rm']);
+  assert.equal(sent?.body, 'sl=auto&tl=vi&q=hello');
 });
 
 test('reads translation, pronunciation and dictionary', () => {
@@ -33,14 +34,14 @@ test('tolerates a reply with nothing in it', () => {
 });
 
 test('explains failures in plain words', async () => {
-  const cases = [
+  const cases: [FetchOptions['fetch'], RegExp][] = [
     [reply('', 429), /limiting requests/],
     [reply('', 500), /HTTP 500/],
     [reply('<html>captcha</html>'), /unreadable/],
     [async () => { throw new TypeError('Failed to fetch'); }, /Check your connection/],
     [async () => { throw new DOMException('slow', 'TimeoutError'); }, /too long/],
   ];
-  for (const [fetch, message] of cases) await assert.rejects(googleTranslate(request, { fetch }), message);
+  for (const [fetch, message] of cases) await assert.rejects(googleTranslate(request, { fetch: fetch! }), message);
 });
 
 test('tries the second client when the first is refused', async () => {
@@ -54,14 +55,15 @@ test('tries the second client when the first is refused', async () => {
 });
 
 const batch = { texts: ['one', 'two', 'three'], from: 'auto', to: 'vi' };
-const json = (value) => new Response(JSON.stringify(value));
-const endpoint = (url) => { const u = new URL(url); return `${u.pathname.split('/').pop()} ${u.searchParams.get('client')}`; };
-const rows = (body) => body.getAll('q').map((q) => [`vi:${q}`, 'en']);
-const joined = (body) => json({ sentences: [{ trans: body.get('q').split('\n').map((q) => `vi:${q}`).join('\n') }], src: 'en' });
+const json = (value: unknown) => new Response(JSON.stringify(value));
+const endpoint = (url: string) => { const u = new URL(url); return `${u.pathname.split('/').pop()} ${u.searchParams.get('client')}`; };
+const sent = (init: RequestInit) => init.body as URLSearchParams;
+const rows = (body: URLSearchParams) => body.getAll('q').map((q) => [`vi:${q}`, 'en']);
+const joined = (body: URLSearchParams) => json({ sentences: [{ trans: body.get('q')!.split('\n').map((q) => `vi:${q}`).join('\n') }], src: 'en' });
 
 test('batch: one q per text, with the detected languages', async () => {
   const translate = createRoutes([list('dict-chrome-ex')]);
-  const result = await translate(batch, { fetch: async (url, { body }) => json(rows(body)) });
+  const result = await translate(batch, { fetch: async (_url, init) => json(rows(sent(init))) });
   assert.deepEqual(result, { translations: ['vi:one', 'vi:two', 'vi:three'], detected: ['en', 'en', 'en'] });
 });
 
@@ -74,11 +76,11 @@ test('batch: reads every reply shape', () => {
 });
 
 test('batch: falls back when refused, then stays on what worked', async () => {
-  const seen = [];
+  const seen: string[] = [];
   const translate = createRoutes([list('dict-chrome-ex'), lines('at')]);
-  const fetch = async (url, { body }) => {
+  const fetch = async (url: string, init: RequestInit) => {
     seen.push(endpoint(url));
-    return url.includes('/t?') ? new Response('', { status: 429 }) : joined(body);
+    return url.includes('/t?') ? new Response('', { status: 429 }) : joined(sent(init));
   };
   assert.deepEqual((await translate(batch, { fetch })).translations, ['vi:one', 'vi:two', 'vi:three']);
   await translate(batch, { fetch });
@@ -88,9 +90,10 @@ test('batch: falls back when refused, then stays on what worked', async () => {
 test('batch: halves until merged lines can be matched again', async () => {
   let calls = 0;
   const translate = createRoutes([lines('at')]);
-  const fetch = async (url, { body }) => {
+  const fetch = async (_url: string, init: RequestInit) => {
     calls++;
-    const q = body.get('q');
+    const body = sent(init);
+    const q = body.get('q')!;
     // merges any request of more than two lines into one
     return q.split('\n').length > 2 ? json({ sentences: [{ trans: 'merged' }], src: 'en' }) : joined(body);
   };
@@ -107,7 +110,7 @@ test('batch: a lost connection is not retried on other routes', async () => {
 
 test('selection still works when both single routes are blocked', async () => {
   const result = await googleTranslate(request, {
-    fetch: async (url) => (url.includes('/single?') ? new Response('', { status: 429 }) : json([['chào', 'en']])),
+    fetch: async (url: string) => (url.includes('/single?') ? new Response('', { status: 429 }) : json([['chào', 'en']])),
   });
   assert.equal(result.text, 'chào');
   assert.equal(result.source, 'en');

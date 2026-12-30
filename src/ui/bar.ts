@@ -1,9 +1,10 @@
 // The small bar shown while a page is translated. A view only: it reports what
 // the reader did and draws the state it is given.
+import barSheet from '../../static/bar.css' with { type: 'css' };
+import surfaceSheet from '../../static/surface.css' with { type: 'css' };
 import { LANGUAGES, languageName } from '../core/languages.js';
-import barSheet from './bar.css' with { type: 'css' };
 import { createHost } from './host.js';
-import surfaceSheet from './surface.css' with { type: 'css' };
+import { query } from './query.js';
 
 const TEMPLATE = `
   <p class="error" role="alert" hidden><span></span><button type="button" class="retry">Retry</button></p>
@@ -17,7 +18,27 @@ const TEMPLATE = `
   </div>
   <span class="status" role="status"></span>`;
 
-export function createBar({ onLanguage, onToggle, onRetry, onClose }) {
+export interface BarState {
+  to: string;
+  showing: boolean; // translation on screen, as opposed to the original
+  busy: boolean;
+  error: string;
+}
+
+export interface BarActions {
+  onLanguage(code: string): void;
+  onToggle(): void;
+  onRetry(): void;
+  onClose(): void;
+}
+
+export interface Bar {
+  attach(): void;
+  update(state: BarState): void;
+  remove(): void;
+}
+
+export function createBar({ onLanguage, onToggle, onRetry, onClose }: BarActions): Bar {
   const { host, root } = createHost('quick-translate-bar', [surfaceSheet, barSheet]);
   Object.assign(host.style, { right: '16px', bottom: '16px' });
 
@@ -27,8 +48,9 @@ export function createBar({ onLanguage, onToggle, onRetry, onClose }) {
   bar.innerHTML = TEMPLATE;
   root.append(bar);
 
-  const $ = (selector) => bar.querySelector(selector);
-  const select = $('select'), toggle = $('.toggle'), error = $('.error'), status = $('.status');
+  const $ = <T extends Element = HTMLElement>(selector: string) => query<T>(bar, selector);
+  const select = $<HTMLSelectElement>('select'), toggle = $('.toggle'), status = $('.status');
+  const error = $('.error'), message = query(error, 'span');
   select.append(...LANGUAGES.map(({ code, name }) => new Option(name, code)));
 
   select.addEventListener('change', () => onLanguage(select.value));
@@ -39,7 +61,7 @@ export function createBar({ onLanguage, onToggle, onRetry, onClose }) {
   // Pages that rebuild their document can throw the bar out; put it back.
   // The limit stops a tug-of-war with a page that keeps removing it.
   let returns = 20;
-  function attach() {
+  function attach(): void {
     if (host.isConnected) return;
     document.documentElement.append(host);
     host.showPopover();
@@ -51,13 +73,13 @@ export function createBar({ onLanguage, onToggle, onRetry, onClose }) {
 
   return {
     attach,
-    update({ to, showing, busy, error: message }) {
+    update({ to, showing, busy, error: failure }) {
       select.value = to;
       toggle.textContent = showing ? 'Show original' : 'Show translation';
-      error.hidden = !message;
-      error.firstElementChild.textContent = message;
+      error.hidden = !failure;
+      message.textContent = failure;
       bar.classList.toggle('busy', busy);
-      bar.classList.toggle('failed', Boolean(message));
+      bar.classList.toggle('failed', Boolean(failure));
       const text = busy ? 'Translating page' : `Page translation to ${languageName(to)} ${showing ? 'on' : 'hidden'}`;
       if (status.textContent !== text) status.textContent = text; // don't re-announce
     },

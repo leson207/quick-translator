@@ -1,5 +1,6 @@
 // Wiring only: browser events in, translator and presenter out.
 import { googleTranslate, googleTranslateBatch } from '../core/google.js';
+import type { Message, MessageType, Requests } from '../core/messages.js';
 import { createTranslator } from '../core/translator.js';
 import { isPageTranslated, openPopupWithHint, present, translatePage } from './present.js';
 import { readSelection } from './selection.js';
@@ -8,7 +9,8 @@ const UNREADABLE = 'The selection can’t be read here. Right-click it and press
 const NO_PAGE = 'This page can’t be translated as a whole. Select text and press Alt+T, or paste it.';
 
 const translator = createTranslator(googleTranslate);
-const activeTab = async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+const activeTab = async (): Promise<chrome.tabs.Tab | undefined> =>
+  (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
 
 chrome.runtime.onInstalled.addListener(() => {
   // Start clean: after an update the old entry, with its old title, is still there.
@@ -20,7 +22,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-async function page(tab) {
+async function page(tab: chrome.tabs.Tab | undefined): Promise<void> {
   if (!await translatePage(tab)) await openPopupWithHint(NO_PAGE);
 }
 
@@ -29,8 +31,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   else present(tab, info.selectionText);
 });
 
-chrome.commands.onCommand.addListener(async (command, tab) => {
-  tab ??= await activeTab();
+chrome.commands.onCommand.addListener(async (command, sender) => {
+  const tab = sender ?? await activeTab();
   if (command === 'translate-page') {
     await page(tab);
   } else if (command === 'translate-selection') {
@@ -40,16 +42,17 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 });
 
 // The UI asks here because page scripts are bound by the page's CORS rules.
-const handlers = {
-  translate: async (message) => ({ result: await translator.translate(message.text, message) }),
+const handlers: { [T in MessageType]: (request: Requests[T]['request']) => Promise<Requests[T]['response']> } = {
+  translate: async ({ text, ...options }) => ({ result: await translator.translate(text, options) }),
   'translate-batch': async ({ texts, to }) => ({ result: await googleTranslateBatch({ texts, from: 'auto', to }) }),
   'translate-page': async () => ({ ok: await translatePage(await activeTab()) }),
   'page-state': async () => ({ shown: await isPageTranslated(await activeTab()) }),
 };
 
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  const handler = handlers[message?.type];
+chrome.runtime.onMessage.addListener((message: Message, _sender, reply) => {
+  // The compiler can't tie a message's fields to its handler, hence the cast.
+  const handler = handlers[message.type] as ((request: Message) => Promise<unknown>) | undefined;
   if (!handler) return false;
-  handler(message).then(reply, (error) => reply({ error: error.message }));
+  handler(message).then(reply, (error: Error) => reply({ error: error.message }));
   return true; // reply asynchronously
 });

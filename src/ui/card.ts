@@ -1,7 +1,10 @@
 // The translation card: a view with no knowledge of where it is placed. Used by
 // the in-page overlay and by the toolbar popup.
 import { LANGUAGES, languageName } from '../core/languages.js';
-import { loadSettings, rememberChoice, saveSettings } from '../core/settings.js';
+import { ask, type Reply } from '../core/messages.js';
+import { loadSettings, rememberChoice, saveSettings, type Settings } from '../core/settings.js';
+import type { CardTranslation } from '../core/types.js';
+import { query } from './query.js';
 
 const LINK_TEXT_LIMIT = 5_000; // longer URLs are rejected by translate.google.com
 
@@ -28,9 +31,20 @@ const CLOSE_BUTTON = `
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
   </button>`;
 
-const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+export interface Card {
+  element: HTMLElement;
+  dragHandle: HTMLElement;
+  // Language choices made in this card carry over to the next text.
+  show(text: string): Promise<void>;
+}
 
-export function createCard({ onClose } = {}) {
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string): HTMLElementTagNameMap[K] {
+  const created = document.createElement(tag);
+  created.textContent = text;
+  return created;
+}
+
+export function createCard({ onClose }: { onClose?: () => void } = {}): Card {
   const card = element('section', '');
   card.className = 'card';
   card.tabIndex = -1;
@@ -38,10 +52,13 @@ export function createCard({ onClose } = {}) {
   card.setAttribute('aria-label', 'Translation');
   card.innerHTML = TEMPLATE;
 
-  const $ = (selector) => card.querySelector(selector);
-  const header = $('header'), from = $('.from'), to = $('.to'), body = $('.body');
+  const $ = <T extends Element = HTMLElement>(selector: string) => query<T>(card, selector);
+  const header = $('header'), body = $('.body');
+  const from = $<HTMLSelectElement>('.from'), to = $<HTMLSelectElement>('.to');
+  const autoOption = query<HTMLOptionElement>(from, 'option');
   const result = $('.result'), reading = $('.reading'), dictionary = $('.dictionary');
-  const note = $('.note'), retry = $('.retry'), copy = $('.copy'), link = $('a');
+  const note = $('.note'), retry = $<HTMLButtonElement>('.retry'), copy = $<HTMLButtonElement>('.copy');
+  const link = $<HTMLAnchorElement>('a');
 
   for (const select of [from, to]) {
     select.append(...LANGUAGES.map(({ code, name }) => new Option(name, code)));
@@ -52,35 +69,34 @@ export function createCard({ onClose } = {}) {
   }
 
   let text = '';
-  let chosen = null; // target picked in this card; null follows the settings
+  let chosen: string | null = null; // target picked in this card; null follows the settings
   let detected = '';
-  let settings;
+  let settings: Settings | undefined;
   let latest = 0; // replies to older requests are dropped
-  let copyTimer;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
-  async function translate() {
+  async function translate(): Promise<void> {
     const id = ++latest;
     showLoading();
-    let response;
+    let reply: Reply<'translate'> | undefined;
     try {
       settings = await loadSettings();
       to.value = chosen ?? settings.target;
-      response = await chrome.runtime.sendMessage({
-        type: 'translate',
+      reply = await ask('translate', {
         text,
         from: from.value,
         to: chosen ?? settings.target,
         alternate: chosen ? null : settings.alternate,
       });
     } catch {
-      response = null;
+      reply = undefined;
     }
     if (id !== latest) return;
-    if (response?.result) showResult(response.result);
-    else showError(response?.error ?? 'The extension was reloaded. Refresh this page and try again.');
+    if (reply && 'result' in reply) showResult(reply.result);
+    else showError(reply?.error ?? 'The extension was reloaded. Refresh this page and try again.');
   }
 
-  function showLoading() {
+  function showLoading(): void {
     body.classList.add('loading');
     body.setAttribute('aria-busy', 'true');
     result.classList.remove('error');
@@ -91,22 +107,22 @@ export function createCard({ onClose } = {}) {
     updateLink();
   }
 
-  function finishLoading(message) {
+  function finishLoading(message: string): void {
     body.classList.remove('loading');
     body.removeAttribute('aria-busy');
     result.textContent = message;
   }
 
-  function showError(message) {
+  function showError(message: string): void {
     finishLoading(message);
     result.classList.add('error');
     retry.hidden = false;
   }
 
-  function showResult(translation) {
+  function showResult(translation: CardTranslation): void {
     finishLoading(translation.text);
     detected = from.value === 'auto' ? translation.source : from.value;
-    from.options[0].text = translation.source && from.value === 'auto'
+    autoOption.text = translation.source && from.value === 'auto'
       ? `${languageName(translation.source)} (detected)` : 'Detect language';
     to.value = translation.to;
     result.lang = translation.to;
@@ -117,9 +133,9 @@ export function createCard({ onClose } = {}) {
 
     dictionary.hidden = !translation.entries.length;
     if (!dictionary.hidden) {
-      dictionary.querySelector('b').textContent = text;
-      dictionary.querySelector('span').textContent = translation.sourceReading;
-      dictionary.querySelector('dl').replaceChildren(...translation.entries.flatMap(
+      query(dictionary, 'b').textContent = text;
+      query(dictionary, 'span').textContent = translation.sourceReading;
+      query(dictionary, 'dl').replaceChildren(...translation.entries.flatMap(
         ({ pos, terms }) => [element('dt', pos), element('dd', terms.join(', '))],
       ));
     }
@@ -129,7 +145,7 @@ export function createCard({ onClose } = {}) {
     updateLink();
   }
 
-  function updateLink() {
+  function updateLink(): void {
     link.href = `https://translate.google.com/?${new URLSearchParams({
       sl: from.value,
       tl: to.value || 'en',
@@ -138,15 +154,15 @@ export function createCard({ onClose } = {}) {
     })}`;
   }
 
-  async function copyResult() {
-    const value = result.textContent;
+  async function copyResult(): Promise<void> {
+    const value = result.textContent ?? '';
     let copied = true;
     try {
       await navigator.clipboard.writeText(value);
     } catch {
       // Plain http pages have no Clipboard API.
-      const onCopy = (event) => {
-        event.clipboardData.setData('text/plain', value);
+      const onCopy = (event: ClipboardEvent) => {
+        event.clipboardData?.setData('text/plain', value);
         event.preventDefault();
         event.stopImmediatePropagation();
       };
@@ -172,7 +188,6 @@ export function createCard({ onClose } = {}) {
   return {
     element: card,
     dragHandle: header,
-    // Language choices made in this card carry over to the next text.
     show(next) {
       text = next;
       return translate();

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Quick Translate",
-  "version": "2.1.1",
+  "version": "3.0.0",
   "description": "Translate selected text or whole pages. Works with PDF selections too.",
   "minimum_chrome_version": "127",
   "permissions": [
@@ -14,12 +14,12 @@
     "https://translate.googleapis.com/*"
   ],
   "background": {
-    "service_worker": "src/background/index.js",
+    "service_worker": "dist/background/index.js",
     "type": "module"
   },
   "action": {
     "default_title": "Quick Translate",
-    "default_popup": "src/popup/popup.html"
+    "default_popup": "static/popup.html"
   },
   "commands": {
     "translate-selection": {
@@ -38,9 +38,10 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/core/*",
-        "src/page/*",
-        "src/ui/*"
+        "dist/core/*",
+        "dist/page/*",
+        "dist/ui/*",
+        "static/*.css"
       ],
       "matches": [
         "<all_urls>"

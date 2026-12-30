@@ -1,6 +1,6 @@
 // A host element for extension UI on someone else's page: in the top layer,
 // with private styles that page scripts cannot read.
-export function createHost(tag, sheets, parent = document.documentElement) {
+export function createHost(tag: string, sheets: CSSStyleSheet[], parent: Element = document.documentElement) {
   const host = document.createElement(tag);
   host.popover = 'manual'; // above any z-index on the page
   host.style.cssText = 'position:fixed;inset:auto;margin:0;padding:0;border:0;pointer-events:auto;'
