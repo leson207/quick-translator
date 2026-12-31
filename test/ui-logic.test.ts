@@ -30,3 +30,14 @@ test('a manual choice updates the matching setting', () => {
   assert.deepEqual(rememberChoice(settings, 'fr', 'vi'), { alternate: 'fr' });
   assert.deepEqual(rememberChoice(settings, 'en', 'en'), {});
 });
+
+test('picking the second language as the target swaps the two', () => {
+  assert.deepEqual(rememberChoice({ target: 'vi', alternate: 'en' }, 'en', 'fr'), { target: 'en', alternate: 'vi' });
+});
+
+test('settings saved with the same language twice are repaired', async () => {
+  const load = (saved: Record<string, unknown>) => loadSettings({ get: async () => saved });
+  assert.deepEqual(await load({ target: 'en', alternate: 'en' }), { target: 'en', alternate: 'vi' });
+  assert.deepEqual(await load({ target: 'ja', alternate: 'ja' }), { target: 'ja', alternate: 'en' });
+  assert.deepEqual(await load({ tl: 'en' }), { target: 'en', alternate: 'vi' });
+});

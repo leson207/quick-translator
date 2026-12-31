@@ -49,7 +49,9 @@ async function start(): Promise<Page> {
     onRetry: () => session.retry(),
     onClose: stop,
     onLanguage(picked) {
-      saveSettings(rememberChoice(settings, picked, state.detected)).catch(() => {});
+      const choice = rememberChoice(settings, picked, state.detected);
+      Object.assign(settings, choice); // the next choice builds on this one
+      saveSettings(choice).catch(() => {});
       session.stop();
       update({ to: picked, showing: true, busy: false, error: '' });
       session = open(picked);
@@ -57,7 +59,13 @@ async function start(): Promise<Page> {
   });
 
   const update = (changes: Partial<typeof state>) => bar.update(Object.assign(state, changes));
-  const open = (to: string, alternate?: string) => createSession({ to, alternate, request, onStatus: update });
+  const open = (to: string, alternate?: string) => createSession({
+    to,
+    alternate,
+    request,
+    // A new session has yet to detect the language, but the page is still the same.
+    onStatus: (status) => update({ ...status, detected: status.detected || state.detected }),
+  });
 
   async function request(texts: string[], to: string): Promise<Batch> {
     let reply;

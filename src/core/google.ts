@@ -86,7 +86,9 @@ async function request(
 function single(client: string, data: readonly string[]): Provider<TextRequest, Translation> {
   return async ({ text, from, to }, options) => {
     const query: Params = [['client', client], ['dj', '1'], ...data.map((dt): [string, string] => ['dt', dt])];
-    return parseResponse(await request('single', query, [['sl', from], ['tl', to], ['q', text]], options));
+    const result = parseResponse(await request('single', query, [['sl', from], ['tl', to], ['q', text]], options));
+    if (!result.text.trim()) throw new Refused('Google sent an empty translation.');
+    return result;
   };
 }
 
@@ -122,10 +124,7 @@ export function lines(client: string): Provider<BatchRequest, Batch> {
     if (translations.length === texts.length && translations.every(Boolean)) {
       return { translations, detected: texts.map(() => source) };
     }
-    if (texts.length === 1) {
-      if (!text.trim()) throw new Refused('Google sent an empty translation.');
-      return { translations: [translations.join(' ').trim()], detected: [source] };
-    }
+    if (texts.length === 1) return { translations: [translations.join(' ').trim()], detected: [source] };
     // Google merged or split lines, so they can't be matched up: halve and retry.
     const half = texts.length >> 1;
     const first = await batch({ texts: texts.slice(0, half), from, to }, options);

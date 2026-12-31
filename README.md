@@ -15,6 +15,7 @@ Translate selected text on web pages and PDFs, or a whole web page in place.
 - A single word also shows its pronunciation and dictionary meanings.
 - Text already in your language is translated into your second language.
   Each choice is remembered when you change it in the card.
+  Picking your second language as the main one swaps the two.
   Defaults: Vietnamese, with English second.
 - Drag the card by its top bar. Close it with `×`, `Esc`, or a click elsewhere.
 - `Shift+Enter` adds a new line in the typing box.
@@ -29,8 +30,9 @@ Translate selected text on web pages and PDFs, or a whole web page in place.
 ## Install or update
 
 The `dist` folder is the whole extension. Everything else is only needed to change the code.
+Git does not track `dist`: in a clone, create it first with `npm ci && npm run build`.
 
-1. Unzip.
+1. Unzip, or build as above.
 2. Open `brave://extensions` and turn on **Developer mode**.
 3. **Load unpacked**, pick the `dist` folder. After an update in the same place, press reload instead.
 4. Refresh tabs that were already open.
@@ -74,7 +76,7 @@ test/            unit tests
 
 ### Develop
 
-`dist/` is included, so installing needs no tools. To change the code you need Node 22 or newer:
+You need Node 22 or newer:
 
 ```
 npm ci             once

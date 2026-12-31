@@ -189,6 +189,10 @@ export function createCard({ onClose }: { onClose?: () => void } = {}): Card {
     element: card,
     dragHandle: header,
     show(next) {
+      if (next !== text) {
+        detected = ''; // until the reply, a language choice must not go by the previous text
+        autoOption.text = 'Detect language';
+      }
       text = next;
       return translate();
     },

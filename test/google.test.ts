@@ -11,7 +11,7 @@ test('sends the text in the body and the options in the URL', async () => {
   await googleTranslate(request, {
     fetch: async (url, options) => {
       sent = { url: new URL(url), body: String(options.body) };
-      return new Response('{}');
+      return new Response('{"sentences":[{"trans":"chào"}]}');
     },
   });
   assert.deepEqual(sent?.url.searchParams.getAll('dt'), ['t', 'bd', 'rm']);
@@ -52,6 +52,15 @@ test('tries the second client when the first is refused', async () => {
       : new Response('{"sentences":[{"trans":"chào"}]}')),
   });
   assert.equal(result.text, 'chào');
+});
+
+test('an empty reply counts as refused, not as a translation', async () => {
+  let calls = 0;
+  const result = await googleTranslate(request, {
+    fetch: async () => new Response(++calls === 1 ? '{}' : '{"sentences":[{"trans":"chào"}]}'),
+  });
+  assert.equal(result.text, 'chào');
+  await assert.rejects(googleTranslate(request, { fetch: reply('{}') }), /empty translation|unexpected reply/);
 });
 
 const batch = { texts: ['one', 'two', 'three'], from: 'auto', to: 'vi' };
